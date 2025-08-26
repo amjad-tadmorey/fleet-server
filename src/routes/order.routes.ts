@@ -7,25 +7,29 @@ import {
   deleteOrder,
   getNearbyOrders,
 } from "../controllers/order.controller";
-import { protect } from "../middleware/auth.middleware";
+import { protect, restrictTo } from "../middleware/auth.middleware";
 
 const router = express.Router();
 
 router.use(protect);
 
-// 1️⃣ Specific route must be first
-router.get("/nearby", getNearbyOrders);
+// 🚖 Driver: nearby orders
+router.get("/nearby", restrictTo("driver", 'admin', 'super-admin'), getNearbyOrders);
 
-// 2️⃣ Standard CRUD
-router
-  .route("/")
-  .get(getAllOrders)
-  .post(createOrder);
+// 👤 User: create new order
+router.post("/", restrictTo("user"), createOrder);
 
-router
-  .route("/:id")
-  .get(getOrder)
-  .patch(updateOrder)
-  .delete(deleteOrder);
+// 👤 User/Admin: get orders
+router.get("/", restrictTo("user", "admin", "super-admin"), getAllOrders);
+
+// 👤 User/Admin: get single order
+router.get("/:id", restrictTo("user", "admin", "super-admin"), getOrder);
+
+// 🚖 Driver: update order status (accept, complete)
+// 👨‍💼 Admins: full update
+router.patch("/:id", restrictTo("driver", "admin", "super-admin"), updateOrder);
+
+// 👨‍💼 Admins: delete order
+router.delete("/:id", restrictTo("admin", "super-admin"), deleteOrder);
 
 export default router;

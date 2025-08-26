@@ -25,17 +25,17 @@ const createSendToken = (user: IUser, statusCode: number, res: Response) => {
 
 export const loginDriver = catchAsync(
     async (req: Request, res: Response, next: NextFunction) => {
-        const { name, pin } = req.body;
+        const { email, pin } = req.body;
 
-        if (!name || !pin) {
-            return next(new AppError("Please provide name and PIN", 400));
+        if (!email || !pin) {
+            return next(new AppError("Please provide email and PIN", 400));
         }
 
-        // Find user by name only, tenant is stored on the user object
-        const user = await User.findOne({ name }).select("+pin");
+        // Find user by email only, tenant is stored on the user object
+        const user = await User.findOne({ email }).select("+pin");
 
         if (!user || !(await user.correctPin(pin))) {
-            return next(new AppError("Incorrect name or PIN", 401));
+            return next(new AppError("Incorrect email or PIN", 401));
         }
 
         // At this point, user.tenant is available for multi-tenant logic
