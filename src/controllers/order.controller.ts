@@ -3,6 +3,8 @@ import { Order } from "../models/order.model";
 import catchAsync from "../utils/catchAsync";
 import AppError from "../utils/AppError";
 import * as factory from "./factoryController";
+import { io } from "../index"; // path to your index.ts where io is exported
+import { emitOrderEvent } from "../utils/orderEmitter";
 
 // ----------------------
 // Get all orders (with role check)
@@ -68,6 +70,8 @@ export const createOrder = catchAsync(async (req: Request & { user?: any }, res:
         { path: "driver", select: "name email type" }
     ]);
 
+    emitOrderEvent("created", newOrder);
+
     res.status(201).json({ success: true, data: newOrder });
 });
 
@@ -108,7 +112,7 @@ export const updateOrder = catchAsync(async (req: Request & { user?: any }, res:
 
         if (!order) return next(new AppError("No order found with that ID", 404));
     }
-
+    emitOrderEvent("updated", order);
     res.status(200).json({ success: true, data: order });
 });
 

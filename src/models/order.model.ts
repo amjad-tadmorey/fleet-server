@@ -82,19 +82,6 @@ orderSchema.pre<IOrder>("save", function (next) {
     next();
 });
 
-// Auto-close order after X minutes
-// orderSchema.pre<IOrder>("save", function (next) {
-//     if (this.isNew) {
-//         setTimeout(async () => {
-//             const order = await Order.findById(this._id);
-//             if (order && order.status === "new") {
-//                 order.status = "closed";
-//                 await order.save();
-//                 console.log(`Order ${order._id} automatically closed after ${ORDER_EXPIREY} minutes.`);
-//             }
-//         }, ORDER_EXPIREY * 60 * 1000);
-//     }
-//     next();
-// });
+
 
 export const Order: Model<IOrder> = mongoose.model<IOrder>("Order", orderSchema);
