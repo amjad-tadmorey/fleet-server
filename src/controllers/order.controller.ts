@@ -5,32 +5,43 @@ import AppError from "../utils/AppError";
 import * as factory from "./factoryController";
 import { io } from "../index"; // path to your index.ts where io is exported
 import { emitOrderEvent } from "../utils/orderEmitter";
+import ApiFeatures from "../utils/ApiFeatures";
 
 // ----------------------
 // Get all orders (with role check)
 // ----------------------
-export const getAllOrders = catchAsync(async (req: Request & { user?: any }, res: Response, next: NextFunction) => {
-    if (!req.user) return next(new AppError("Unauthorized", 401));
+export const getAllOrders = catchAsync(
+    async (req: Request & { user?: any }, res: Response, next: NextFunction) => {
+        if (!req.user) return next(new AppError("Unauthorized", 401));
 
-    let filter: any = {};
+        let filter: any = {};
 
-    if (req.user.type === "user") {
-        filter.user = req.user._id; // only his orders
-    } else if (req.user.type === "driver") {
-        return next(new AppError("Drivers cannot access all orders directly", 403));
+        // restrict based on user type
+        if (req.user.type === "user") {
+            filter.user = req.user._id; // only his orders
+        }
+
+        // Build query using ApiFeatures
+        const features = new ApiFeatures(
+            Order.find(filter)
+                .populate({ path: "user", select: "name email type" })
+                .populate({ path: "driver", select: "name email type" }),
+            req.query
+        )
+            .filter()
+            .sort()
+            .limitFields()
+            .paginate();
+
+        const orders = await features.query;
+
+        res.status(200).json({
+            success: true,
+            results: orders.length,
+            data: orders,
+        });
     }
-    // admin/super-admin → no filter (see all)
-
-    const orders = await Order.find(filter)
-        .populate({ path: "user", select: "name email type" })
-        .populate({ path: "driver", select: "name email type" });
-
-    res.status(200).json({
-        success: true,
-        results: orders.length,
-        data: orders,
-    });
-});
+);
 
 // ----------------------
 // Get one order (with role check)
@@ -87,15 +98,19 @@ export const updateOrder = catchAsync(async (req: Request & { user?: any }, res:
     if (req.user.type === "driver") {
         // Drivers can only claim a "new" order and update driver/status
         const statusToSet = req.body.status || "in-progress";
+        console.log("id", req.params.id);
 
         order = await Order.findOneAndUpdate(
-            { _id: req.params.id, status: "new", driver: null }, // ensures order is not taken
+            { _id: req.params.id },
             { driver: req.user._id, status: statusToSet },
             { new: true, runValidators: true }
         ).populate([
             { path: "user", select: "name email type" },
             { path: "driver", select: "name email type" }
         ]);
+
+        console.log("server", order);
+
 
         if (!order) {
             return next(new AppError("This order is already taken or closed", 403));

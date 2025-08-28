@@ -18,8 +18,9 @@ export interface IOrder extends Document {
     driver: mongoose.Types.ObjectId;
     recipientName: String;
     recipientNumber: String;
+    recipientAdress: String;
     items: any[]; // can extend later
-    status: "new" | "closed" | "in-progress" | "completed";
+    status: "new" | "closed" | "in-progress" | "completed" | "canceled";
     expiresAt: Date;
 }
 
@@ -59,13 +60,17 @@ const orderSchema: Schema<IOrder> = new Schema({
         type: String,
         required: [true, 'An order must have a recipientNumber'],
     },
+    recipientAdress: {
+        type: String,
+        required: [true, 'An order must have a recipientAdress'],
+    },
     items: {
         type: [Schema.Types.Mixed] as unknown as any[], // fixed TS typing
         default: [],
     },
     status: {
         type: String,
-        enum: ["new", "in-progress", "closed", "completed"],
+        enum: ["new", "in-progress", "closed", "completed", "canceled"],
         default: "new",
     },
     expiresAt: { type: Date }, // no default here
