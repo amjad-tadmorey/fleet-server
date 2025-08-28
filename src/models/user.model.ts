@@ -20,7 +20,6 @@ const userSchema: Schema<IUser> = new Schema(
         name: {
             type: String,
             required: [true, "Please provide a name"],
-            unique: true,
             trim: true,
         },
         pin: {
@@ -39,6 +38,7 @@ const userSchema: Schema<IUser> = new Schema(
             type: String,
             trim: true,
             lowercase: true,
+            unique: true,
         },
         pinResetToken: {
             type: String,

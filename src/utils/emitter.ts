@@ -1,9 +1,10 @@
 // src/utils/orderEmitter.ts
 import { io } from "../index";
 
-export const emitOrderEvent = (
+export const emitEvent = (
+  resource: string,
   type: "created" | "updated" | "deleted",
   order: any
 ) => {
-  io.emit("order_event", { type, order });
+  io.emit(`${resource}_event`, { type, order });
 };

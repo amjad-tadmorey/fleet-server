@@ -11,6 +11,7 @@ import AppError from "./utils/AppError";
 import errorHandler from "./middleware/errorHandler";
 import authRoutes from './routes/auth.routes'
 import orderRoutes from './routes/order.routes'
+import applicationRoutes from './routes/application.routes'
 
 
 // Create express app
@@ -80,6 +81,7 @@ app.get("/", (req: Request, res: Response) => {
 
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/orders", orderRoutes);
+app.use("/api/v1/applications", applicationRoutes);
 
 /* ----------------------------- ERROR HANDLING ----------------------------- */
 

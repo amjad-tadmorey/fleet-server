@@ -3,9 +3,8 @@ import { Order } from "../models/order.model";
 import catchAsync from "../utils/catchAsync";
 import AppError from "../utils/AppError";
 import * as factory from "./factoryController";
-import { io } from "../index"; // path to your index.ts where io is exported
-import { emitOrderEvent } from "../utils/orderEmitter";
 import ApiFeatures from "../utils/ApiFeatures";
+import { emitEvent } from "../utils/emitter";
 
 // ----------------------
 // Get all orders (with role check)
@@ -81,7 +80,7 @@ export const createOrder = catchAsync(async (req: Request & { user?: any }, res:
         { path: "driver", select: "name email type" }
     ]);
 
-    emitOrderEvent("created", newOrder);
+    emitEvent("Order", "created", newOrder);
 
     res.status(201).json({ success: true, data: newOrder });
 });
@@ -98,8 +97,6 @@ export const updateOrder = catchAsync(async (req: Request & { user?: any }, res:
     if (req.user.type === "driver") {
         // Drivers can only claim a "new" order and update driver/status
         const statusToSet = req.body.status || "in-progress";
-        console.log("id", req.params.id);
-
         order = await Order.findOneAndUpdate(
             { _id: req.params.id },
             { driver: req.user._id, status: statusToSet },
@@ -108,8 +105,6 @@ export const updateOrder = catchAsync(async (req: Request & { user?: any }, res:
             { path: "user", select: "name email type" },
             { path: "driver", select: "name email type" }
         ]);
-
-        console.log("server", order);
 
 
         if (!order) {
@@ -127,7 +122,7 @@ export const updateOrder = catchAsync(async (req: Request & { user?: any }, res:
 
         if (!order) return next(new AppError("No order found with that ID", 404));
     }
-    emitOrderEvent("updated", order);
+    emitEvent('Order', "updated", order);
     res.status(200).json({ success: true, data: order });
 });
 

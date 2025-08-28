@@ -7,8 +7,8 @@ import { Order } from "./models/order.model"; // adjust path
 
 import http from "http";
 import { Server } from "socket.io";
+import { emitEvent } from "./utils/emitter";
 
-import { emitOrderEvent } from "./utils/orderEmitter";
 
 
 const server = http.createServer(app);
@@ -51,7 +51,7 @@ const startServer = async () => {
           console.log(`Auto-closed ${result.modifiedCount} expired orders.`);
 
           // Emit socket event for each order
-          ordersToClose.forEach((order) => emitOrderEvent("updated", { ...order.toObject(), status: "closed" }));
+          ordersToClose.forEach((order) => emitEvent("order", "updated", { ...order.toObject(), status: "closed" }));
         }
       } catch (err) {
         console.error("Cron job error:", err);

@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import AppError from "../utils/AppError";
 import catchAsync from "../utils/catchAsync";
 import ApiFeatures from "../utils/ApiFeatures";
+import { emitEvent } from "../utils/emitter";
 
 /**
  * Get all documents
@@ -40,6 +41,7 @@ export const getOne = (Model: any) =>
 export const createOne = (Model: any) =>
     catchAsync(async (req: Request, res: Response, next: NextFunction) => {
         const doc = await Model.create(req.body);
+        emitEvent(`${Model}`, "updated", doc);
         res.status(201).json({ success: true, data: doc });
     });
 
@@ -72,6 +74,7 @@ export const updateOne = (Model: any) =>
         });
 
         if (!doc) return next(new AppError("No document found with that ID", 404));
+        emitEvent(`${Model}`, "updated", doc);
         res.status(200).json({ success: true, data: doc });
     });
 
@@ -81,6 +84,7 @@ export const updateOne = (Model: any) =>
 export const deleteOne = (Model: any) =>
     catchAsync(async (req: Request, res: Response, next: NextFunction) => {
         const doc = await Model.findByIdAndDelete(req.params.id);
+        emitEvent(`${Model}`, "updated", doc);
         if (!doc) return next(new AppError("No document found with that ID", 404));
 
         res.status(204).json({ success: true, data: null });
