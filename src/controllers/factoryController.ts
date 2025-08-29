@@ -38,10 +38,10 @@ export const getOne = (Model: any) =>
 /**
  * Create a document
  */
-export const createOne = (Model: any) =>
+export const createOne = (Model: any, resource: string) =>
     catchAsync(async (req: Request, res: Response, next: NextFunction) => {
         const doc = await Model.create(req.body);
-        emitEvent(`${Model}`, "updated", doc);
+        emitEvent(resource, "created", doc);
         res.status(201).json({ success: true, data: doc });
     });
 
@@ -66,7 +66,7 @@ export const createMany = (Model: any) =>
 /**
  * Update a document by ID
  */
-export const updateOne = (Model: any) =>
+export const updateOne = (Model: any, resource: string) =>
     catchAsync(async (req: Request, res: Response, next: NextFunction) => {
         const doc = await Model.findByIdAndUpdate(req.params.id, req.body, {
             new: true,
@@ -74,17 +74,17 @@ export const updateOne = (Model: any) =>
         });
 
         if (!doc) return next(new AppError("No document found with that ID", 404));
-        emitEvent(`${Model}`, "updated", doc);
+        emitEvent(resource, "updated", doc);
         res.status(200).json({ success: true, data: doc });
     });
 
 /**
  * Delete a document by ID
  */
-export const deleteOne = (Model: any) =>
+export const deleteOne = (Model: any, resource: string) =>
     catchAsync(async (req: Request, res: Response, next: NextFunction) => {
         const doc = await Model.findByIdAndDelete(req.params.id);
-        emitEvent(`${Model}`, "updated", doc);
+        emitEvent(resource, "updated", doc);
         if (!doc) return next(new AppError("No document found with that ID", 404));
 
         res.status(204).json({ success: true, data: null });

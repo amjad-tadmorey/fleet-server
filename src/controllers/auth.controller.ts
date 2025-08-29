@@ -5,6 +5,14 @@ import catchAsync from "../utils/catchAsync";
 import AppError from "../utils/AppError";
 import { config } from "../config/config";
 import * as crypto from "crypto";
+import * as factory from "./factoryController";
+
+
+export const getAllUsers = factory.getAll(User);
+export const getOneUser = factory.getOne(User);
+export const updateUser = factory.updateOne(User, "User");
+export const deleteUser = factory.deleteOne(User, "User");
+
 
 const signToken = (id: string, role: string): string => {
     const payload = { id, role };
@@ -20,8 +28,6 @@ const createSendToken = (user: IUser, statusCode: number, res: Response) => {
     const token = signToken(user._id.toString(), user.type);
     res.status(statusCode).json({ success: true, token, data: { user } });
 };
-
-
 
 export const loginDriver = catchAsync(
     async (req: Request, res: Response, next: NextFunction) => {
@@ -62,8 +68,6 @@ export const login = catchAsync(
         createSendToken(user, 200, res);
     }
 );
-
-
 
 export const signup = catchAsync(
     async (req: Request, res: Response, next: NextFunction) => {

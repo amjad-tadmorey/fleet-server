@@ -33,4 +33,35 @@ router.post("/login", authController.login);
 router.post("/forgotPin", authController.forgotPin);
 router.patch("/resetPin/:token", authController.resetPin);
 
+
+// ----------------------
+// Basic CRUD routes
+router.get(
+    "/users",
+    protect,
+    restrictTo("admin", "super-admin"),
+    authController.getAllUsers
+);
+
+router.get(
+    "/users/:id",
+    protect,
+    restrictTo("admin", "super-admin"),
+    authController.getOneUser
+);
+
+router.patch(
+    "/users/:id",
+    protect,
+    restrictTo("admin", "super-admin"),
+    authController.updateUser
+);
+
+router.delete(
+    "/users/:id",
+    protect,
+    restrictTo("super-admin"), // only super-admin can delete
+    authController.deleteUser
+);
+
 export default router;
