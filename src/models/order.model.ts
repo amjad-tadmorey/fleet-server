@@ -9,7 +9,12 @@ export interface IOrder extends Document {
     created_at: Date;
     price: number;
     deliveryFee: number;
-    location: {
+    from: {
+        type: "Point";
+        coordinates: [number, number]; // [lng, lat]
+        address: string;
+    };
+    to: {
         type: "Point";
         coordinates: [number, number]; // [lng, lat]
         address: string;
@@ -37,7 +42,12 @@ const orderSchema: Schema<IOrder> = new Schema({
         type: Number,
         required: [true, 'An order must have a delivery fee'],
     },
-    location: {
+    from: {
+        type: { type: String, enum: ["Point"], default: "Point" },
+        coordinates: { type: [Number], required: true }, // [lng, lat]
+        address: String,
+    },
+    to: {
         type: { type: String, enum: ["Point"], default: "Point" },
         coordinates: { type: [Number], required: true }, // [lng, lat]
         address: String,
