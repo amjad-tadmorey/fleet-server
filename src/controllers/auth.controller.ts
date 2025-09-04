@@ -61,7 +61,7 @@ export const login = catchAsync(
         // Find user by email
         const user = await User.findOne({ email }).select("+pin");
         console.log(user);
-        
+
         if (!user || !(await user.correctPin(pin))) {
             return next(new AppError("Incorrect email or PIN", 401));
         }
@@ -74,6 +74,10 @@ export const login = catchAsync(
 export const signup = catchAsync(
     async (req: Request, res: Response, next: NextFunction) => {
         const { name, pin, email, phoneNumber } = req.body;
+        console.log(email);
+        console.log(name);
+        console.log(phoneNumber);
+        console.log(pin);
 
         if (!name || !pin || !email || !phoneNumber) {
             return next(new AppError("Name, PIN and Email and phoneNumber are required", 400));
