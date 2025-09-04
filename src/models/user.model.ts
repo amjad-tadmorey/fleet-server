@@ -5,6 +5,7 @@ import bcrypt from "bcrypt";
 export interface IUser extends Document {
     _id: string;
     name: string;
+    phoneNumber: string;
     pin: string;
     type: "super-admin" | "admin" | "user" | "driver";
     email?: string;
@@ -21,6 +22,10 @@ const userSchema: Schema<IUser> = new Schema(
             type: String,
             required: [true, "Please provide a name"],
             trim: true,
+        },
+        phoneNumber: {
+            type: String,
+            required: [true, "Please provide a phoneNumber"],
         },
         pin: {
             type: String,
