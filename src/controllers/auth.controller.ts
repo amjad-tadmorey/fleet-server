@@ -74,8 +74,8 @@ export const login = catchAsync(
 export const signup = catchAsync(
     async (req: Request, res: Response, next: NextFunction) => {
         const { name, pin, email, phoneNumber } = req.body;
-        console.log(email);
         console.log(name);
+        console.log(email);
         console.log(phoneNumber);
         console.log(pin);
 
@@ -86,9 +86,9 @@ export const signup = catchAsync(
         // Create the new user
         const newUser = await User.create({
             name,
-            pin,
             email,
             phoneNumber,
+            pin,
             type: "user", // default role
         });
 
@@ -105,10 +105,10 @@ export const signup = catchAsync(
 
 export const createDriverUser = catchAsync(
     async (req: Request, res: Response, next: NextFunction) => {
-        const { name, pin, email } = req.body;
+        const { name, pin, email, phoneNumber } = req.body;
 
-        if (!name || !pin) {
-            return next(new AppError("Name, PIN, and type are required", 400));
+        if (!name || !pin || !phoneNumber) {
+            return next(new AppError("Name, PIN, and phoneNumber and email are required", 400));
         }
 
         const newUser = await User.create({
@@ -116,6 +116,7 @@ export const createDriverUser = catchAsync(
             pin,
             type: 'driver',
             email,
+            phoneNumber
         });
 
         res.status(201).json({ success: true, data: { user: newUser } });

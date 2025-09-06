@@ -83,4 +83,5 @@ userSchema.methods.createPinResetToken = function (): string {
 };
 
 const User = mongoose.model<IUser>("User", userSchema);
+
 export default User;
