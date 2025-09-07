@@ -7,4 +7,7 @@ export const emitEvent = (
   data: any
 ) => {
   io.emit(`${resource}_event`, { type, data });
+  console.log(`${resource}_event`);
+  console.log(type);
+
 };
