@@ -25,6 +25,8 @@ export interface IOrder extends Document {
     recipientNumber: String;
     items: any[]; // can extend later
     status: "new" | "closed" | "in-progress" | "delivered" | "canceled" | "driver-arrived" | "confirmed";
+    rate: number;
+    feedback: string;
     expiresAt: Date;
 }
 
@@ -78,6 +80,8 @@ const orderSchema: Schema<IOrder> = new Schema({
         enum: ["new", "in-progress", "closed", "delivered", "canceled", "driver-arrived", "confirmed"],
         default: "new",
     },
+    rate: Number,
+    feedback: String,
     expiresAt: { type: Date }, // no default here
 
 });
