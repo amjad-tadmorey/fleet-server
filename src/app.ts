@@ -12,6 +12,8 @@ import errorHandler from "./middleware/errorHandler";
 import authRoutes from './routes/auth.routes'
 import orderRoutes from './routes/order.routes'
 import applicationRoutes from './routes/application.routes'
+import tokenRoutes from './routes/tokens.routes'
+import notificationsRoutes from './routes/notifications.routes'
 
 
 // Create express app
@@ -82,6 +84,8 @@ app.get("/", (req: Request, res: Response) => {
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/orders", orderRoutes);
 app.use("/api/v1/applications", applicationRoutes);
+app.use("/api/v1/tokens", tokenRoutes);
+app.use("/api/v1/notifications", notificationsRoutes);
 
 /* ----------------------------- ERROR HANDLING ----------------------------- */
 
