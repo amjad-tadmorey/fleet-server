@@ -5,7 +5,7 @@ import {
   createOrder,
   updateOrder,
   deleteOrder,
-  getNearbyOrders,
+  getOrdersForDriver,
 } from "../controllers/order.controller";
 import { protect, restrictTo } from "../middleware/auth.middleware";
 
@@ -14,13 +14,13 @@ const router = express.Router();
 router.use(protect);
 
 // 🚖 Driver: nearby orders
-router.get("/nearby", restrictTo("driver", 'admin', 'super-admin'), getNearbyOrders);
+router.get("/nearby", restrictTo("driver", 'admin', 'super-admin'), getOrdersForDriver);
 
 // 👤 User: create new order
 router.post("/", restrictTo("user"), createOrder);
 
 // 👤 User/Admin: get orders
-router.get("/", restrictTo("user", "admin", "super-admin", "driver"), getAllOrders);
+router.get("/", restrictTo("user", "admin", "super-admin"), getAllOrders);
 
 // 👤 User/Admin: get single order
 router.get("/:id", restrictTo("user", "admin", "super-admin"), getOrder);

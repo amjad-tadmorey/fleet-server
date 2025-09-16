@@ -5,30 +5,43 @@ dotenv.config();
 
 const ORDER_EXPIRY = parseInt(process.env.ORDER_EXPIRY || "30"); // default 30 mins
 
+export interface IPoint {
+    point: number;
+    lat: number;
+    lng: number;
+    address?: string;
+}
+
+export interface IFrom {
+    lat: number;
+    lng: number;
+    address?: string;
+}
+
+
 export interface IOrder extends Document {
     created_at: Date;
     price: number;
     deliveryFee: number;
-    from: {
-        type: "Point";
-        coordinates: [number, number]; // [lng, lat]
-        address: string;
-    };
-    to: {
-        type: "Point";
-        coordinates: [number, number]; // [lng, lat]
-        address: string;
-    };
     user: mongoose.Types.ObjectId;
     driver: mongoose.Types.ObjectId;
     recipientName: String;
     recipientNumber: String;
-    items: any[]; // can extend later
+    items: any[];
+    from: IFrom;
+    points: IPoint[];
     status: "new" | "closed" | "in-progress" | "delivered" | "canceled" | "driver-arrived" | "confirmed";
     rate: number;
     feedback: string;
     expiresAt: Date;
 }
+
+const pointSchema = new Schema({
+    point: { type: Number, required: true },
+    lat: { type: Number, required: true },
+    lng: { type: Number, required: true },
+    address: { type: String }, // optional
+});
 
 const orderSchema: Schema<IOrder> = new Schema({
     created_at: {
@@ -42,16 +55,6 @@ const orderSchema: Schema<IOrder> = new Schema({
     deliveryFee: {
         type: Number,
         required: [true, 'An order must have a delivery fee'],
-    },
-    from: {
-        type: { type: String, enum: ["Point"], default: "Point" },
-        coordinates: { type: [Number], required: true }, // [lng, lat]
-        address: String,
-    },
-    to: {
-        type: { type: String, enum: ["Point"], default: "Point" },
-        coordinates: { type: [Number], required: true }, // [lng, lat]
-        address: String,
     },
     user: {
         type: mongoose.Schema.Types.ObjectId,
@@ -75,6 +78,12 @@ const orderSchema: Schema<IOrder> = new Schema({
         type: [Schema.Types.Mixed] as unknown as any[], // fixed TS typing
         default: [],
     },
+    from: {
+        lat: { type: Number, required: true },
+        lng: { type: Number, required: true },
+        address: { type: String },
+    },
+    points: [pointSchema],
     status: {
         type: String,
         enum: ["new", "in-progress", "closed", "delivered", "canceled", "driver-arrived", "confirmed"],

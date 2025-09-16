@@ -130,12 +130,12 @@ export const updateOrder = catchAsync(async (req: Request & { user?: any }, res:
 // ----------------------
 // Delete (admin only, already restricted in route)
 // ----------------------
-export const deleteOrder = factory.deleteOne(Order);
+export const deleteOrder = factory.deleteOne(Order, 'Order');
 
 // ----------------------
 // Nearby Orders (driver only, already restricted in route)
 // ----------------------
-export const getNearbyOrders = catchAsync(async (req: Request & { user?: any }, res: Response, next: NextFunction) => {
+export const getOrdersForDriver = catchAsync(async (req: Request & { user?: any }, res: Response, next: NextFunction) => {
     const { lat, lng } = req.query;
     if (!lat || !lng) return next(new AppError("Please provide latitude and longitude", 400));
 
