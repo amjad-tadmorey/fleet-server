@@ -27,6 +27,8 @@ export interface IOrder extends Document {
     driver: mongoose.Types.ObjectId;
     recipientName: String;
     recipientNumber: String;
+    packageType: "small" | "medium" | "large";
+    vehicleType: "car" | "van" | "truck";
     items: any[];
     from: IFrom;
     points: IPoint[];
@@ -34,6 +36,8 @@ export interface IOrder extends Document {
     rate: number;
     feedback: string;
     expiresAt: Date;
+    expoPushToken: String;
+    statusUpdatedAt: Date; // <-- just Date here, not { type, default }
 }
 
 const pointSchema = new Schema({
@@ -74,6 +78,16 @@ const orderSchema: Schema<IOrder> = new Schema({
         type: String,
         required: [true, 'An order must have a recipientNumber'],
     },
+    packageType: {
+        type: String,
+        enum: ["small", "medium", "large"],
+        required: [true, 'An order must have a packageType'],
+    },
+    vehicleType: {
+        type: String,
+        enum: ["car", "van", "truck"],
+        required: [true, 'An order must have a vehicleType'],
+    },
     items: {
         type: [Schema.Types.Mixed] as unknown as any[], // fixed TS typing
         default: [],
@@ -92,6 +106,11 @@ const orderSchema: Schema<IOrder> = new Schema({
     rate: Number,
     feedback: String,
     expiresAt: { type: Date }, // no default here
+    expoPushToken: String,
+    statusUpdatedAt: {
+        type: Date,
+        default: Date.now, // optional: initialize with creation time
+    },
 
 });
 
@@ -102,6 +121,31 @@ orderSchema.pre<IOrder>("save", function (next) {
     if (!this.expiresAt) {
         this.expiresAt = new Date(this.created_at.getTime() + ORDER_EXPIRY * 60 * 1000);
     }
+    next();
+});
+
+// Hook for document.save()
+orderSchema.pre<IOrder>("save", function (next) {
+    if (this.isModified("status")) {
+        this.statusUpdatedAt = new Date();
+    }
+
+    // Set expiresAt if not defined
+    if (!this.expiresAt) {
+        this.expiresAt = new Date(this.created_at.getTime() + ORDER_EXPIRY * 60 * 1000);
+    }
+
+    next();
+});
+
+// Hook for findOneAndUpdate / updateOne / updateMany
+orderSchema.pre("findOneAndUpdate", function (next) {
+    const update = this.getUpdate() as any;
+
+    if (update.status) {
+        update.statusUpdatedAt = new Date();
+    }
+
     next();
 });
 

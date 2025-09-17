@@ -5,6 +5,7 @@ import AppError from "../utils/AppError";
 import * as factory from "./factoryController";
 import ApiFeatures from "../utils/ApiFeatures";
 import { emitEvent } from "../utils/emitter";
+import { sendPushNotification } from "../utils/pushNotification";
 
 // ----------------------
 // Get all orders (with role check)
@@ -88,44 +89,61 @@ export const createOrder = catchAsync(async (req: Request & { user?: any }, res:
 // ----------------------
 // Update an order
 // ----------------------
-export const updateOrder = catchAsync(async (req: Request & { user?: any }, res: Response, next: NextFunction) => {
-    if (!req.user) return next(new AppError("Unauthorized", 401));
+export const updateOrder = catchAsync(
+    async (req: Request & { user?: any }, res: Response, next: NextFunction) => {
+        if (!req.user) return next(new AppError("Unauthorized", 401));
 
-    let updateData: any = req.body;
-    let order;
+        let updateData: any = req.body;
+        let order;
 
-    if (req.user.type === "driver") {
-        // Drivers can only claim a "new" order and update driver/status
-        const statusToSet = req.body.status || "in-progress";
-        order = await Order.findOneAndUpdate(
-            { _id: req.params.id },
-            { driver: req.user._id, status: statusToSet },
-            { new: true, runValidators: true }
-        ).populate([
-            { path: "user", select: "name email type" },
-            { path: "driver", select: "name email type" }
-        ]);
+        if (req.user.type === "driver") {
+            // Drivers can only claim a "new" order and update driver/status
+            const statusToSet = req.body.status || "in-progress";
+            order = await Order.findOneAndUpdate(
+                { _id: req.params.id },
+                { driver: req.user._id, status: statusToSet },
+                { new: true, runValidators: true }
+            ).populate([
+                { path: "user", select: "name email type" },
+                { path: "driver", select: "name email type" },
+            ]);
 
+            if (!order) {
+                return next(
+                    new AppError("This order is already taken or closed", 403)
+                );
+            }
+        } else {
+            // Admins and super-admins can fully update
+            order = await Order.findByIdAndUpdate(req.params.id, updateData, {
+                new: true,
+                runValidators: true,
+            }).populate([
+                { path: "user", select: "name email type" },
+                { path: "driver", select: "name email type" },
+            ]);
 
-        if (!order) {
-            return next(new AppError("This order is already taken or closed", 403));
+            if (!order) return next(new AppError("No order found with that ID", 404));
         }
-    } else {
-        // Admins and super-admins can fully update
-        order = await Order.findByIdAndUpdate(req.params.id, updateData, {
-            new: true,
-            runValidators: true,
-        }).populate([
-            { path: "user", select: "name email type" },
-            { path: "driver", select: "name email type" }
-        ]);
 
-        if (!order) return next(new AppError("No order found with that ID", 404));
+        emitEvent("Order", "updated", order);
+
+        // --- send notification when status changes ---
+        if (req.body.status && order.expoPushToken) {
+            try {
+                await sendPushNotification(
+                    order.expoPushToken,
+                    "Order Update 📦",
+                    `Your order #${order._id} status changed to "${req.body.status}".`
+                );
+            } catch (err) {
+                console.error("Failed to send push notification:", err);
+            }
+        }
+
+        res.status(200).json({ success: true, data: order });
     }
-    emitEvent('Order', "updated", order);
-    res.status(200).json({ success: true, data: order });
-});
-
+);
 
 // ----------------------
 // Delete (admin only, already restricted in route)

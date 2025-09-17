@@ -47,7 +47,8 @@ const limiter = rateLimit({
     max: 100, // limit each IP to 100 requests per window
     message: "Too many requests from this IP, please try again later.",
 });
-// app.use("/api", limiter);
+
+app.use("/api", limiter);
 
 // 📦 Enable compression (faster responses)
 app.use(compression());
