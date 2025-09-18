@@ -34,10 +34,23 @@ export interface IOrder extends Document {
     points: IPoint[];
     status: "new" | "closed" | "in-progress" | "delivered" | "canceled" | "driver-arrived" | "confirmed";
     rate: number;
-    feedback: string;
     expiresAt: Date;
     expoPushToken: String;
     statusUpdatedAt: Date; // <-- just Date here, not { type, default }
+    canceledAt?: Date;
+    cancelFee?: number;
+    isActive: boolean;
+    user_feedback?: {
+        user_id: Schema.Types.ObjectId;
+        feedback: "a" | "b" | "c";
+    };
+
+    driver_feedback?: {
+        driver_id: Schema.Types.ObjectId;
+        rate?: number;
+        feedback?: string;
+    };
+
 }
 
 const pointSchema = new Schema({
@@ -103,13 +116,28 @@ const orderSchema: Schema<IOrder> = new Schema({
         enum: ["new", "in-progress", "closed", "delivered", "canceled", "driver-arrived", "confirmed"],
         default: "new",
     },
-    rate: Number,
-    feedback: String,
     expiresAt: { type: Date }, // no default here
     expoPushToken: String,
     statusUpdatedAt: {
         type: Date,
         default: Date.now, // optional: initialize with creation time
+    },
+
+    canceledAt: Date,
+    cancelFee: Number,
+    isActive: {
+        type: Boolean,
+        default: true
+    },
+    user_feedback: {
+        user_id: { type: Schema.Types.ObjectId, ref: "User" },
+        feedback: { type: String, enum: ["a", "b", "c"] },
+    },
+
+    driver_feedback: {
+        driver_id: { type: Schema.Types.ObjectId, ref: "User" },
+        rate: { type: Number, min: 1, max: 5 },
+        feedback: { type: String },
     },
 
 });

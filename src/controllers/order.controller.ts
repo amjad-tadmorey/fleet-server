@@ -1,11 +1,12 @@
 import { Request, Response, NextFunction } from "express";
-import { Order } from "../models/order.model";
+import { IOrder, Order } from "../models/order.model";
 import catchAsync from "../utils/catchAsync";
 import AppError from "../utils/AppError";
 import * as factory from "./factoryController";
 import ApiFeatures from "../utils/ApiFeatures";
 import { emitEvent } from "../utils/emitter";
 import { sendPushNotification } from "../utils/pushNotification";
+import { getCancelScenario } from "../utils/cancelScenarios";
 
 // ----------------------
 // Get all orders (with role check)
@@ -145,6 +146,76 @@ export const updateOrder = catchAsync(
     }
 );
 
+
+
+
+// 1. Cancel Request (preview only)
+export const cancelRequest = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const { id } = req.params;
+        const order: IOrder | null = await Order.findById(id);
+
+        if (!order) {
+            res.status(404).json({ error: "Order not found" });
+            return;
+        }
+
+        const now = new Date();
+        const elapsedMinutes = (now.getTime() - order.statusUpdatedAt.getTime()) / 60000;
+
+        const { warningMessage, feeCharge } = getCancelScenario(order.status, elapsedMinutes, order);
+
+        res.json({ warningMessage, feeCharge });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: "Server error" });
+    }
+};
+
+// 2. Cancel Order (apply update + user_feedback)
+export const cancelOrder = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const { id } = req.params;
+        const userId = (req as any).user?.id; // from auth middleware
+
+        const order: IOrder | null = await Order.findById(id);
+
+        if (!order) {
+            res.status(404).json({ error: "Order not found" });
+            return;
+        }
+
+        const now = new Date();
+        const elapsedMinutes = (now.getTime() - order.statusUpdatedAt.getTime()) / 60000;
+
+        const { warningMessage, feeCharge, feedback } = getCancelScenario(order.status, elapsedMinutes, order);
+
+        order.status = "canceled";
+        order.canceledAt = now;
+        order.cancelFee = feeCharge;
+
+        order.user_feedback = {
+            user_id: userId,
+            feedback: feedback || "a", // default to "a" if none
+        };
+
+        order.isActive = false
+
+        await order.save();
+
+        res.json({
+            message: warningMessage,
+            feeCharge,
+            user_feedback: order.user_feedback,
+        });
+
+        emitEvent("Order", "updated", order);
+
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: "Server error" });
+    }
+};
 // ----------------------
 // Delete (admin only, already restricted in route)
 // ----------------------
